@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VONet | News Administration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+
+<body>
+    <style>
+        #admin-content {
+            display: none;
+        }
+
+        .auth-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+    </style>
+
+    <div id="auth-screen" class="auth-overlay">
+        <div class="glass"
+            style="padding: 3rem; border-radius: 2rem; text-align: center; max-width: 400px; width: 90%;">
+            <h2 style="margin-bottom: 1.5rem;">VONet Admin</h2>
+            <p style="color: var(--text-dim); margin-bottom: 2rem; font-size: 0.9rem;">Please enter the management
+                password to access the dashboard.</p>
+            <input type="password" id="admin-password-input" placeholder="Enter password..."
+                style="width: 100%; margin-bottom: 1.5rem;">
+            <button onclick="checkPassword()" style="width: 100%;">Access Dashboard</button>
+            <div id="auth-error" style="color: var(--accent); margin-top: 1rem; font-size: 0.85rem; display: none;">
+                Incorrect password. Please try again.</div>
+        </div>
+    </div>
+
+    <div id="admin-content">
+        <nav class="glass">
+            <a href="/" class="logo" style="background: none; -webkit-text-fill-color: var(--text);">VONet Admin</a>
+            <div class="nav-links">
+                <a href="/">Back to News</a>
+                <a href="/admin.html" class="active">Management</a>
+                <a href="#" onclick="logout()" style="color: var(--accent);">Logout</a>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="section-header">
+                <h1>News Management</h1>
+                <p>Add, edit, or remove news items from the VONet platform.</p>
+            </header>
+
+            <div class="glass" style="padding: 2.5rem; border-radius: 1.5rem; margin-bottom: 3rem;">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.5rem;">Add New News Item</h2>
+                <form id="news-form">
+                    <div class="form-group">
+                        <label for="name">News Title (Name)</label>
+                        <input type="text" id="name" placeholder="Enter headline..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="imageUpload">Upload News Photo</label>
+                        <input type="file" id="imageUpload" accept="image/*" required
+                            style="padding: 0.5rem; background: rgba(0,0,0,0.1);">
+                        <div id="image-preview" style="margin-top: 1rem; display: none;">
+                            <img id="preview-img" src=""
+                                style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--card-border);">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="link">Source Link (URL)</label>
+                        <input type="url" id="link" placeholder="https://news.source.com/article" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category"
+                            style="width: 100%; padding: 1rem; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border); border-radius: 0.75rem; color: var(--text);">
+                            <option value="Politics">Politics</option>
+                            <option value="Business">Business</option>
+                            <option value="Tech">Tech</option>
+                            <option value="Arts" selected>Arts</option>
+                            <option value="Science">Science</option>
+                            <option value="Health">Health</option>
+                            <option value="Sports">Sports</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Detailed Description</label>
+                        <textarea id="description" rows="4" placeholder="Brief summary of the news..."
+                            required></textarea>
+                    </div>
+                    <button type="submit" id="submit-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Publish News Item
+                    </button>
+                </form>
+            </div>
+
+            <div id="admin-list-container">
+                <h2 style="margin-bottom: 1.5rem; font-size: 1.5rem;">Manage Published Items</h2>
+                <div id="admin-news-list">
+                    <p class="loading">Loading news for management...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let adminToken = sessionStorage.getItem('adminToken');
+
+        function checkPassword() {
+            const input = document.getElementById('admin-password-input').value;
+            // We'll verify by trying to fetch (some data requires auth, but for now we'll just check against the known key)
+            // In a real app we'd call a /verify endpoint, but here we can check via a test request
+            if (input === 'vopassword123') {
+                sessionStorage.setItem('adminToken', input);
+                adminToken = input;
+                showAdmin();
+            } else {
+                document.getElementById('auth-error').style.display = 'block';
+            }
+        }
+
+        function showAdmin() {
+            if (adminToken === 'vopassword123') {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('admin-content').style.display = 'block';
+                fetchAdminNews();
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('adminToken');
+            location.reload();
+        }
+
+        window.onload = () => {
+            if (adminToken === 'vopassword123') {
+                showAdmin();
+            }
+        };
+
+        let currentNewsList = [];
+        async function fetchAdminNews() {
+            const list = document.getElementById('admin-news-list');
+            try {
+                const response = await fetch('/api/news');
+                currentNewsList = await response.json();
+                if (currentNewsList.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: var(--text-dim);">No news items.</p>';
+                    return;
+                }
+                list.innerHTML = currentNewsList.map((item) => `
+          <div class="admin-item glass">
+            <div class="admin-item-info">
+              <img src="${item.imageUrl}" alt="${item.name}" class="admin-item-thumb" onerror="this.src='https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&q=80&w=100'">
+              <div><h3 style="font-size: 1rem;">${item.name}</h3></div>
+            </div>
+            <div class="admin-actions">
+              <button class="btn-danger" onclick="deleteNews('${item.id}')">Delete</button>
+            </div>
+          </div>
+        `).join('');
+            } catch (error) { list.innerHTML = '<p>Error.</p>'; }
+        }
+
+        // Image preview logic
+        document.getElementById('imageUpload').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (re) {
+                    document.getElementById('image-preview').style.display = 'block';
+                    document.getElementById('preview-img').src = re.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('news-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = 'Converting & Uploading...';
+
+            const file = document.getElementById('imageUpload').files[0];
+            const reader = new FileReader();
+
+            reader.onload = async (re) => {
+                const newsData = {
+                    name: document.getElementById('name').value,
+                    imageUrl: re.target.result, // This is the Base64 string
+                    link: document.getElementById('link').value,
+                    category: document.getElementById('category').value,
+                    description: document.getElementById('description').value,
+                };
+
+                try {
+                    const response = await fetch('/api/news', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': adminToken
+                        },
+                        body: JSON.stringify(newsData)
+                    });
+
+                    if (response.ok) {
+                        alert('Published!');
+                        document.getElementById('news-form').reset();
+                        document.getElementById('image-preview').style.display = 'none';
+                        fetchAdminNews();
+                    } else {
+                        alert('Unauthorized: Incorrect password.');
+                        sessionStorage.removeItem('adminToken');
+                        location.reload();
+                    }
+                } catch (error) {
+                    console.error('Error adding news:', error);
+                    alert('Internal server error.');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = `
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Publish News Item
+          `;
+                }
+            };
+
+            reader.readAsDataURL(file);
+        });
+
+        async function deleteNews(id) {
+            if (!confirm('Delete?')) return;
+            const response = await fetch('/api/news', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', 'Authorization': adminToken },
+                body: JSON.stringify({ id })
+            });
+            if (response.ok) fetchAdminNews();
+            else logout();
+        }
+    </script>
+</body>
+
+</html>

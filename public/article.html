@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VONet | Article</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+    <style>
+        .loading-pulse {
+            height: 40px;
+            background: var(--surface);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 0.8;
+            }
+
+            100% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <a href="/" class="logo">VONet</a>
+        <div class="nav-links">
+            <a href="/">News</a>
+            <a href="/admin.html">Admin</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div id="article-container">
+            <div class="loading" style="margin-top: 10vh;">
+                <div class="loading-pulse" style="width: 200px;"></div>
+                <div class="loading-pulse" style="width: 100%; height: 80px;"></div>
+                <div class="loading-pulse" style="width: 100%; height: 400px; border-radius: 2rem;"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="container"
+        style="text-align: center; padding: 4rem 0; border-top: 1px solid var(--card-border); margin-top: 4rem;">
+        <p style="color: var(--text-dim)">&copy; 2026 VONet. All rights reserved.</p>
+    </footer>
+
+    <script>
+        async function loadArticle() {
+            const params = new URLSearchParams(window.location.search);
+            const articleId = params.get('id');
+            const container = document.getElementById('article-container');
+
+            if (!articleId) {
+                window.location.href = '/';
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/news');
+                const newsList = await response.json();
+                const article = newsList.find(item => item.id === articleId);
+
+                if (!article) {
+                    container.innerHTML = `
+            <div style="text-align: center; padding: 5rem 0;">
+              <h1>Article Not Found</h1>
+              <p style="color: var(--text-dim); margin: 1rem 0 2rem;">The story you're looking for doesn't exist or has been removed.</p>
+              <a href="/" class="button">Return to Home</a>
+            </div>
+          `;
+                    return;
+                }
+
+                document.title = `${article.name} | VONet`;
+
+                container.innerHTML = `
+          <div class="article-header">
+            <a href="/" class="back-btn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              Back to News
+            </a>
+            <div class="article-meta">
+              <span class="news-tag">${article.tag || 'Exclusive'}</span>
+              <span>Published ${new Date(article.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+            </div>
+            <h1 class="article-title">${article.name}</h1>
+          </div>
+          
+          <img src="${article.imageUrl}" alt="${article.name}" class="article-hero-image" onerror="this.src='https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&q=80&w=1200'">
+          
+          <div class="article-body">
+            ${article.description.split('\n').map(p => `<p>${p}</p>`).join('')}
+            
+            <div style="margin-top: 4rem; padding: 2.5rem; border-radius: 1.5rem; background: var(--surface); border: 1px solid var(--card-border);">
+              <h3 style="margin-bottom: 1rem;">Continue Reading</h3>
+              <p style="font-size: 1rem; color: var(--text-dim); margin-bottom: 1.5rem;">This story was originally published on our partner network. Click below to view the full details and sources.</p>
+              <a href="${article.link}" target="_blank" class="button" style="text-decoration: none; display: inline-flex;">
+                Visit Source Website
+                <svg style="margin-left: 0.5rem;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+              </a>
+            </div>
+          </div>
+        `;
+            } catch (error) {
+                console.error('Error loading article:', error);
+                container.innerHTML = '<p style="color: var(--accent); text-align: center; padding: 5rem;">Unable to load article. Please check your connection.</p>';
+            }
+        }
+
+        window.onload = loadArticle;
+    </script>
+</body>
+
+</html>

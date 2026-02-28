@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VONet | Premium News & Insights</title>
+  <meta name="description"
+    content="Discover the latest in technology, AI, and global trends with VONet. Curated news for a modern world.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>VO</text></svg>">
+</head>
+
+<body>
+  <nav>
+    <div class="menu-icon">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <div class="nav-links">
+      <a href="/">Home</a>
+      <a href="/" class="active">Latest News</a>
+      <a href="#">Reviews</a>
+    </div>
+    <div class="nav-right">
+      <a href="#" style="text-decoration: none; color: white; font-size: 0.9rem;">Contact Us</a>
+      <div style="width: 44px; height: 24px; background: #bc6c5a; border-radius: 12px; position: relative;">
+        <div
+          style="position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; background: white; border-radius: 50%;">
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="section-header">
+      <h1>Latest News</h1>
+
+      <div class="category-filters">
+        <a href="#" class="category-pill">Politics</a>
+        <a href="#" class="category-pill">Business</a>
+        <a href="#" class="category-pill">Tech</a>
+        <a href="#" class="category-pill active">Arts</a>
+        <a href="#" class="category-pill">Science</a>
+        <a href="#" class="category-pill">Health</a>
+        <a href="#" class="category-pill">Sports</a>
+      </div>
+    </header>
+
+    <div id="loading" class="loading">
+      <p>Fetching the latest news...</p>
+    </div>
+
+    <!-- NEWS GRID STRUCTURE -->
+    <div id="news-grid" class="news-grid" style="display: none;">
+      <!-- LEFT COLUMN -->
+      <div id="col-left" class="news-col"></div>
+
+      <!-- MIDDLE COLUMN (HERO) -->
+      <div id="col-center" class="news-col"></div>
+
+      <!-- RIGHT COLUMN (SIDEBAR) -->
+      <div id="col-right" class="news-col">
+        <div class="number-box">
+          <div class="number-header">NUMBER OF THE DAY</div>
+          <div class="number-value">$80, 000</div>
+          <p class="number-desc">was earned at a charity auction in Paris. The money raised goes to children's
+            hospitals.</p>
+        </div>
+        <div id="col-right-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="container"
+    style="text-align: center; padding: 4rem 0; border-top: 1px solid var(--card-border); margin-top: 2rem;">
+    <p style="color: var(--text-dim)">&copy; 2026 VONet. Powered by VOAI.</p>
+  </footer>
+
+  <script>
+    let allNews = [];
+    let currentCategory = 'Arts'; // Default category as per photo
+
+    async function fetchNews() {
+      const loader = document.getElementById('loading');
+      try {
+        const response = await fetch('/api/news');
+        allNews = await response.json();
+        renderFilteredNews();
+      } catch (error) {
+        console.error('Error fetching news:', error);
+        loader.innerHTML = '<p style="color: var(--accent)">Error loading news.</p>';
+      }
+    }
+
+    function renderFilteredNews() {
+      const grid = document.getElementById('news-grid');
+      const loader = document.getElementById('loading');
+      const colLeft = document.getElementById('col-left');
+      const colCenter = document.getElementById('col-center');
+      const colRightList = document.getElementById('col-right-list');
+
+      // Clear current grid
+      colLeft.innerHTML = '';
+      colCenter.innerHTML = '';
+      colRightList.innerHTML = '';
+
+      const filtered = allNews.filter(item =>
+        currentCategory === 'All' || item.category === currentCategory
+      );
+
+      if (filtered.length === 0) {
+        loader.style.display = 'block';
+        loader.innerHTML = `<p>No items found in ${currentCategory}.</p>`;
+        grid.style.display = 'none';
+        return;
+      }
+
+      filtered.forEach((item, index) => {
+        const timeAgo = '5h ago';
+        const author = item.author || { name: 'Wade Warren', role: 'Newsman' };
+
+        if (index === 0) {
+          colCenter.innerHTML = `
+            <div class="news-card hero">
+              <div class="news-image-container">
+                <a href="/article.html?id=${item.id}"><img src="${item.imageUrl}" class="news-image"></a>
+              </div>
+              <h2 class="news-title">${item.name}</h2>
+              <p class="news-description">${item.description}</p>
+              <div style="font-size: 0.9rem; opacity: 0.5;">${timeAgo}</div>
+            </div>
+          `;
+        } else if (index % 2 !== 0) {
+          colLeft.innerHTML += `
+            <div class="news-card sidebar">
+              <div class="news-image-container">
+                <a href="/article.html?id=${item.id}"><img src="${item.imageUrl}" class="news-image"></a>
+              </div>
+              <h2 class="news-title">${item.name}</h2>
+              <p class="news-description">${item.description}</p>
+              <div style="font-size: 0.9rem; opacity: 0.5; margin-bottom: 1.5rem;">${timeAgo}</div>
+              <div class="author-info">
+                 <img src="https://i.pravatar.cc/100?u=${item.id}" class="author-avatar">
+                 <div class="author-meta">
+                    <h4>${author.name}</h4>
+                    <p>${author.role}</p>
+                 </div>
+              </div>
+            </div>
+          `;
+        } else {
+          colRightList.innerHTML += `
+            <div class="news-card sidebar">
+              <div class="news-image-container">
+                <a href="/article.html?id=${item.id}"><img src="${item.imageUrl}" class="news-image"></a>
+              </div>
+              <h2 class="news-title">${item.name}</h2>
+              <div style="font-size: 0.9rem; opacity: 0.5;">${timeAgo}</div>
+            </div>
+          `;
+        }
+      });
+
+      loader.style.display = 'none';
+      grid.style.display = 'grid';
+    }
+
+    // Set up category filters
+    document.querySelectorAll('.category-pill').forEach(pill => {
+      pill.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelector('.category-pill.active').classList.remove('active');
+        pill.classList.add('active');
+        currentCategory = pill.textContent;
+        renderFilteredNews();
+      });
+    });
+
+    window.onload = fetchNews;
+  </script>
+</body>
+
+</html>
